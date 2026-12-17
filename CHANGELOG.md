@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-18)
+
+### Removed
+
+- `blockchain.wallet.generate`, `blockchain.wallet.derive_address`, `blockchain.wallet.derive_private_key`, `blockchain.operations.send_transaction`, `blockchain.contracts.deploy_token`, `blockchain.contracts.mint_token` and `blockchain.contracts.burn_token`. The API no longer provides these operations.
 
 ### Added
 
@@ -9,7 +13,7 @@
 
 ### Changed
 
-- The `User-Agent` header is now `cryptures-sdk-python/<version>` (it was `cryptures-python/<version>`), matching `cryptures-sdk-js/<version>` and `cryptures-sdk-go/<version>`. No version bump: this ships with the next release.
+- The `User-Agent` header is now `cryptures-sdk-python/<version>` (it was `cryptures-python/<version>`), matching `cryptures-sdk-js/<version>` and `cryptures-sdk-go/<version>`.
 
 ## 0.1.1 (2026-10-02)
 

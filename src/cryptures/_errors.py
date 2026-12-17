@@ -137,13 +137,13 @@ class CrypturesConnectionError(CrypturesError):
     Attributes:
         method: The HTTP method of the failed call, e.g. ``"GET"``.
         path_template: The documented path template of the failed call, e.g.
-            ``"/api/v1/blockchain/wallet/{chain}"``.
+            ``"/api/v1/blockchain/data/balance/{chain}/{address}"``.
 
     Neither the message nor any attribute carries the request URL, query
-    string or headers: a URL can contain secrets (an EGLD mnemonic passed to
-    ``wallet.derive_address`` is placed in the path) and the headers carry
-    the API key. The underlying ``httpx`` exception is kept as
-    ``__cause__``, with the same type and message but no ``request``.
+    string or headers: a URL can identify the address, card or user a call
+    is about, and the headers carry the API key. The underlying ``httpx``
+    exception is kept as ``__cause__``, with the same type and message but
+    no ``request``.
     """
 
     def __init__(

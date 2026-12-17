@@ -65,8 +65,8 @@ class ApiPath(str):
     """A request path that remembers the template it was built from.
 
     Error messages name the call by :attr:`template` (e.g.
-    ``/api/v1/blockchain/wallet/{chain}/address/{xpub}/{index}``), never by
-    the filled-in path, whose segments can be secrets.
+    ``/api/v1/blockchain/data/balance/{chain}/{address}``), never by the
+    filled-in path, whose segments can identify an address, card or user.
     """
 
     template: str
@@ -126,10 +126,9 @@ class HttpClient:
       response are retried only for operations that are safe to repeat --
       reads, and writes the API documents as idempotent or that carry an
       ``Idempotency-Key``. Operations that move money or broadcast a
-      transaction (``tx.send``, ``tx.broadcast``, token deploy/mint/burn,
-      ``card.create``/``fund``/``withdraw``, ...) are never re-sent after the
-      request may have reached the API: the API documents that a 5xx there
-      does not mean nothing happened.
+      transaction (``tx.broadcast``, ``card.create``/``fund``/``withdraw``,
+      ...) are never re-sent after the request may have reached the API: the
+      API documents that a 5xx there does not mean nothing happened.
     * 4xx responses are never retried.
     """
 

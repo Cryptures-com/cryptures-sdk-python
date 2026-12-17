@@ -39,10 +39,7 @@ __all__ = [
     "CoinMarket",
     "CoinSocialStats",
     "ContractExchangeRate",
-    "DerivedAddress",
-    "DerivedPrivateKey",
     "EvmBlock",
-    "EvmFee",
     "EvmTransferEntry",
     "Exchange",
     "ExchangeDetail",
@@ -90,20 +87,11 @@ __all__ = [
     "TronLatestBlockRawData",
     "TronTransaction",
     "TwitterStats",
-    "TxSendEvmRequest",
-    "TxSendUtxoRequest",
     "UnifiedTransfer",
     "Utxo",
     "UtxoBlock",
-    "UtxoInput",
-    "UtxoOutput",
     "UtxoTransaction",
     "UtxoWithoutAddress",
-    "Wallet",
-    "WalletAccount",
-    "WalletEgld",
-    "WalletHd",
-    "WalletSolana",
     "XrpAsset",
 ]
 
@@ -824,57 +812,13 @@ class AddressUtxos(CrypturesModel):
 
 
 # ---------------------------------------------------------------------------
-# tx.send / tx.broadcast / rpc.gateway / contract.token.*
+# tx.broadcast / rpc.gateway
 # ---------------------------------------------------------------------------
 
 
 class TransactionId(CrypturesModel):
     txId: str
     """The broadcast transaction hash/id."""
-
-
-class EvmFee(CrypturesModel):
-    gasLimit: Optional[str] = None
-    gasPrice: Optional[str] = None
-    """In Gwei."""
-
-
-class TxSendEvmRequest(CrypturesModel):
-    """``tx.send`` body for Group 1 -- EVM-style chains (ETH, MATIC, BNB, AVAX, ARB, OP, BASE, CELO, FTM)."""
-
-    currency: str
-    """The chain's native currency code, e.g. ``"ETH"``."""
-    amount: str
-    """Amount to send, in the native currency (not the smallest unit)."""
-    to: str
-    fee: Optional[EvmFee] = None
-    """Optional -- gas is estimated automatically if omitted."""
-    nonce: Optional[int] = None
-    """Optional -- looked up automatically if omitted."""
-    fromPrivateKey: str
-    data: Optional[str] = None
-    """Optional hex-encoded contract call data."""
-
-
-class UtxoInput(CrypturesModel):
-    txHash: str
-    index: int
-    privateKey: str
-
-
-class UtxoOutput(CrypturesModel):
-    address: str
-    value: Number
-
-
-class TxSendUtxoRequest(CrypturesModel):
-    """``tx.send`` body for Group 2 -- UTXO chains (BTC, LTC, DOGE, BCH)."""
-
-    fromUTXO: List[UtxoInput]
-    to: List[UtxoOutput]
-    fee: Optional[str] = None
-    """Optional -- deducted from outputs if omitted."""
-    changeAddress: Optional[str] = None
 
 
 class RpcError(CrypturesModel):
@@ -889,70 +833,6 @@ class RpcResponse(CrypturesModel):
     id: Optional[Union[int, str]] = None
     result: Any = None
     error: Optional[RpcError] = None
-
-
-# ---------------------------------------------------------------------------
-# wallet.generate / address.derive / privatekey.derive
-# ---------------------------------------------------------------------------
-
-
-class WalletHd(CrypturesModel):
-    """HD chains (BTC, ETH, BNB, MATIC, AVAX, TRON, LTC, DOGE, ARB, OP, BASE, CELO, FTM, BCH, ADA, VET)."""
-
-    mnemonic: str
-    xpub: str
-
-
-class WalletAccount(CrypturesModel):
-    """XRP, XLM, and ALGO (no HD/mnemonic concept)."""
-
-    address: str
-    secret: str
-
-
-class WalletSolana(CrypturesModel):
-    """Solana -- no xpub; address and private key are returned directly."""
-
-    mnemonic: str
-    address: str
-    privateKey: str
-
-
-class WalletEgld(CrypturesModel):
-    """MultiversX (EGLD) -- mnemonic only."""
-
-    mnemonic: str
-
-
-def _wallet_tag(value: Any) -> str:
-    if _has(value, "secret"):
-        return "account"
-    if _has(value, "privateKey"):
-        return "solana"
-    if _has(value, "xpub"):
-        return "hd"
-    return "egld"
-
-
-Wallet = Annotated[
-    Union[
-        Annotated[WalletAccount, Tag("account")],
-        Annotated[WalletSolana, Tag("solana")],
-        Annotated[WalletHd, Tag("hd")],
-        Annotated[WalletEgld, Tag("egld")],
-    ],
-    Discriminator(_wallet_tag),
-]
-"""A newly generated wallet. Contains real secret material in plaintext -- store it securely."""
-
-
-class DerivedAddress(CrypturesModel):
-    address: str
-
-
-class DerivedPrivateKey(CrypturesModel):
-    key: str
-    """The derived private key, in plaintext."""
 
 
 # ---------------------------------------------------------------------------

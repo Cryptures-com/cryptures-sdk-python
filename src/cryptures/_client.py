@@ -42,7 +42,7 @@ class Cryptures:
     """
 
     blockchain: Blockchain
-    """Blockchain data, lookups, operations, wallets, contracts, fees, NFTs and storage."""
+    """Blockchain data, lookups, operations, fees, NFTs and storage."""
     card: Card
     """Virtual cards, the project balance, tags, reports and card webhooks."""
     compliance: Compliance
