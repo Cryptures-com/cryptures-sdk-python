@@ -10,7 +10,7 @@ from cryptures import Cryptures
 
 from .endpoint_cases import CASES
 
-#: Every operationId in the Cryptures OpenAPI spec (api-docs, 74 operations).
+#: The operationIds this SDK implements (74 operations).
 DOCUMENTED_OPERATIONS = {
     # blockchain -- data
     "balance.check",

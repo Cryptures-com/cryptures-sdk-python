@@ -4,7 +4,7 @@
 
 ### Removed
 
-- `blockchain.wallet.generate`, `blockchain.wallet.derive_address`, `blockchain.wallet.derive_private_key`, `blockchain.operations.send_transaction`, `blockchain.contracts.deploy_token`, `blockchain.contracts.mint_token` and `blockchain.contracts.burn_token`, with the `blockchain.wallet` and `blockchain.contracts` namespaces and their request and response types (`Wallet`, `WalletHd`, `WalletAccount`, `WalletSolana`, `WalletEgld`, `DerivedAddress`, `DerivedPrivateKey`, `TxSendEvmRequest`, `TxSendUtxoRequest`, `EvmFee`, `UtxoInput`, `UtxoOutput`). The API no longer provides these operations.
+- `blockchain.wallet.generate`, `blockchain.wallet.derive_address`, `blockchain.wallet.derive_private_key`, `blockchain.operations.send_transaction`, `blockchain.contracts.deploy_token`, `blockchain.contracts.mint_token` and `blockchain.contracts.burn_token`. The API no longer provides these operations.
 
 ### Added
 
