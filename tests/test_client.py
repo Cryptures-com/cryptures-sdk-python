@@ -84,12 +84,12 @@ def test_supplied_http_client_is_not_closed(recorder: Recorder) -> None:
 
 
 def test_path_parameters_are_percent_encoded(client: Cryptures, recorder: Recorder) -> None:
-    # An EGLD "xpub" is really a space-separated mnemonic; it must stay one path segment.
-    recorder.queue_json({"address": "erd1"})
+    # A value with a space and a slash must stay one path segment.
+    recorder.queue_json({"status": "valid", "address": "word one/two"})
 
-    client.blockchain.wallet.derive_address("EGLD", "word one/two", 3)
+    client.blockchain.data.check_address_security("word one/two")
 
-    assert recorder.last.url.raw_path == b"/api/v1/blockchain/wallet/EGLD/address/word%20one%2Ftwo/3"
+    assert recorder.last.url.raw_path == b"/api/v1/blockchain/data/security/word%20one%2Ftwo"
 
 
 @pytest.mark.parametrize(
@@ -106,11 +106,6 @@ def test_empty_path_parameter_is_rejected(
     with pytest.raises(ValueError, match="must not be empty"):
         call(client)
     assert recorder.requests == []
-
-
-def test_derive_address_rejects_negative_index(client: Cryptures) -> None:
-    with pytest.raises(ValueError):
-        client.blockchain.wallet.derive_address("BTC", "xpub", -1)
 
 
 def test_tags_update_requires_a_field(client: Cryptures) -> None:

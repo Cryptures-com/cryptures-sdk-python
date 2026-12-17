@@ -6,11 +6,11 @@
 
 Official Python SDK for the [Cryptures](https://cryptures.com) API — blockchain infrastructure, crypto cards, and compliance in one client.
 
-- **Blockchain** — balances, transaction history, blocks, tokens, NFTs, market data, wallets, fees, transaction send/broadcast, JSON-RPC, token contracts, and IPFS storage.
+- **Blockchain** — balances, transaction history, blocks, tokens, NFTs, market data, fees, broadcasting signed transactions, JSON-RPC, and IPFS storage.
 - **Cards** — issue and manage virtual cards, fund and withdraw, tags, reports, the project balance ledger, and card webhooks.
 - **Compliance** — KYC/KYB verification sessions, standalone AML screening, wallet risk screening, ongoing monitoring, reports, and compliance webhooks.
 
-Every one of the API's 80 operations has a typed method, with [Pydantic v2](https://docs.pydantic.dev/) models for every response.
+Each of the 74 API operations the SDK covers has a typed method, with [Pydantic v2](https://docs.pydantic.dev/) models for every response.
 
 Full API reference: **https://docs.cryptures.com/**
 
@@ -63,9 +63,7 @@ The client mirrors the API's own structure: `client.<domain>.<category>.<method>
 | --- | --- |
 | `client.blockchain.data` | balances, batch balances, balance history, portfolio, transaction history, TRC-20 transfers, address security check, exchange rates, Fear & Greed index, market data |
 | `client.blockchain.lookups` | transaction by hash, block by hash/height, latest TRON block, token metadata, UTXOs |
-| `client.blockchain.operations` | build-sign-send a transaction, broadcast a signed transaction, JSON-RPC passthrough |
-| `client.blockchain.wallet` | generate a wallet, derive an address, derive a private key |
-| `client.blockchain.contracts` | deploy, mint, and burn fungible tokens |
+| `client.blockchain.operations` | broadcast a signed transaction, JSON-RPC passthrough |
 | `client.blockchain.fee` | recommended network fees, gas estimates |
 | `client.blockchain.nft` | NFTs in a collection, owners of a token |
 | `client.blockchain.storage` | upload a file to IPFS |
@@ -101,7 +99,7 @@ fees = client.blockchain.fee.get_recommended_fee("BTC")
 print(fees.slow, fees.medium, fees.fast)
 ```
 
-Several blockchain operations return a different shape per chain (for example `get_balance`, `get_transaction_history`, `lookups.get_transaction`, `lookups.get_block`, and `wallet.generate`). Each is typed as a `Union` of the documented shapes, and the SDK picks the right model, so you can branch with `isinstance`.
+Several blockchain operations return a different shape per chain (for example `get_balance`, `get_transaction_history`, `lookups.get_transaction`, and `lookups.get_block`). Each is typed as a `Union` of the documented shapes, and the SDK picks the right model, so you can branch with `isinstance`.
 
 ### Cards
 
@@ -215,7 +213,7 @@ except CrypturesConnectionError:
 
 All of these derive from `CrypturesError`.
 
-Exceptions are safe to log. `CrypturesConnectionError` never carries the request URL, query string or headers. A URL can contain a secret, such as an EGLD mnemonic passed to `wallet.derive_address`, and the headers carry your API key. Instead, the exception exposes `err.method` and `err.path_template` (for example `"/api/v1/blockchain/wallet/{chain}"`). `CrypturesApiError.message`, `code` and `request_id` have control characters replaced with spaces and are capped at 1024 characters. The response body is kept in `err.body`, read up to 1 MiB.
+Exceptions are safe to log. `CrypturesConnectionError` never carries the request URL, query string or headers. A URL can identify the address, card or user a call is about, and the headers carry your API key. Instead, the exception exposes `err.method` and `err.path_template` (for example `"/api/v1/blockchain/data/balance/{chain}/{address}"`). `CrypturesApiError.message`, `code` and `request_id` have control characters replaced with spaces and are capped at 1024 characters. The response body is kept in `err.body`, read up to 1 MiB.
 
 Some operations are documented to return a different error body. Card operations can forward the card issuer's own `{status, message, code}` body, and `exchange.rate` uses a rate-not-found body. The SDK maps these onto the same `code` and `message` attributes, and the original body is always available as `err.body`.
 
@@ -226,7 +224,7 @@ The client retries automatically, with exponential backoff (about 0.25s, 0.5s, t
 - **4xx responses are never retried.**
 - **Failures to connect** (DNS, connection refused, connect timeout) are retried for every call, because the request never reached the API.
 - **5xx responses and other network errors** (read timeouts, dropped connections) are retried only for calls that are safe to repeat: reads, writes the API documents as idempotent, and calls sent with an idempotency key.
-- **Calls that are not safe to repeat are not re-sent** once the request may have reached the API. These are `operations.send_transaction`, `operations.broadcast`, `operations.rpc` (which may carry a raw signed transaction), `contracts.*`, `cards.create`/`fund`/`withdraw`, the card state changes `cards.set_pin`/`block`/`unblock`/`terminate`, `tags.create`, `sessions.create`, `storage.upload_to_ipfs` (billed per call), `aml.check` and `wallet_screening.create` without an `idempotency_key`, and `wallet.generate`, where a retry would return a different new wallet. For calls that move money or broadcast a transaction, the API documents that a 5xx does **not** mean nothing happened. Check the outcome, for example with `get_transaction_history` or `card.balance.list_transactions`, before you retry yourself.
+- **Calls that are not safe to repeat are not re-sent** once the request may have reached the API. These are `operations.broadcast`, `operations.rpc` (which may carry a raw signed transaction), `cards.create`/`fund`/`withdraw`, the card state changes `cards.set_pin`/`block`/`unblock`/`terminate`, `tags.create`, `sessions.create`, `storage.upload_to_ipfs` (billed per call), and `aml.check` and `wallet_screening.create` without an `idempotency_key`. For calls that move money or broadcast a transaction, the API documents that a 5xx does **not** mean nothing happened. Check the outcome, for example with `get_transaction_history` or `card.balance.list_transactions`, before you retry yourself.
 - The Python, JavaScript and Go SDKs retry exactly the same set of operations.
 
 `compliance.aml.check` and `compliance.wallet_screening.create` support the API's `Idempotency-Key` header. Pass `idempotency_key=...` and a repeated call with the same key returns the original result without screening or charging again. With a key, the SDK also retries those calls automatically.

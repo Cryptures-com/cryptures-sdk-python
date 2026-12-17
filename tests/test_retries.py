@@ -118,13 +118,6 @@ def test_timeout_exhausted_raises_timeout_error(client: Cryptures, recorder: Rec
             id="card.create",
         ),
         pytest.param(lambda c: c.blockchain.operations.broadcast("BTC", "00ff"), id="tx.broadcast"),
-        pytest.param(lambda c: c.blockchain.operations.send_transaction("ETH", {"to": "0x"}), id="tx.send"),
-        pytest.param(
-            lambda c: c.blockchain.contracts.burn_token(
-                chain="ETH", contract_address="0x", amount="1", from_private_key="k"
-            ),
-            id="contract.token.burn",
-        ),
         pytest.param(
             lambda c: c.compliance.aml.check(external_user_id="u", full_name="n"), id="aml.check-no-key"
         ),

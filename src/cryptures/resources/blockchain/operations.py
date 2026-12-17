@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from typing import Any, Dict, Mapping, Optional, Union
+from typing import Any, Dict, Optional, Union
 
 from ..._http import ResponseParser, build_path
-from ...types.blockchain import RpcResponse, TransactionId, TxSendEvmRequest, TxSendUtxoRequest
-from .._base import APIResource, to_body
+from ...types.blockchain import RpcResponse, TransactionId
+from .._base import APIResource
 
 __all__ = ["BlockchainOperations"]
 
@@ -13,29 +13,7 @@ _RPC: ResponseParser[RpcResponse] = ResponseParser(RpcResponse)
 
 
 class BlockchainOperations(APIResource):
-    """Send, broadcast, and raw JSON-RPC (``blockchain.operations``)."""
-
-    def send_transaction(
-        self,
-        chain: str,
-        transaction: Union[TxSendEvmRequest, TxSendUtxoRequest, Mapping[str, Any]],
-    ) -> TransactionId:
-        """Build, sign and broadcast a transaction (``tx.send``).
-
-        The body differs by chain. Use :class:`~cryptures.types.TxSendEvmRequest`
-        (ETH, MATIC, BNB, AVAX, ARB, OP, BASE, CELO, FTM) or
-        :class:`~cryptures.types.TxSendUtxoRequest` (BTC, LTC, DOGE, BCH); for
-        every other chain pass a dict in that chain's documented shape (see the
-        API reference for ``tx.send``: ADA, TRON/SOL/ALGO/VET, XRP, XLM, EGLD).
-
-        **Never retried after the request may have reached the API.** A 500
-        here does not mean nothing was broadcast -- check ``tx.history`` before
-        resending.
-        """
-        path = build_path("/api/v1/blockchain/operations/transaction/{chain}/send", chain=chain)
-        return self._http.request_json(
-            "POST", path, parser=_TX_ID, retry_safe=False, json=to_body(transaction)
-        )
+    """Broadcast and raw JSON-RPC (``blockchain.operations``)."""
 
     def broadcast(self, chain: str, tx_data: str) -> TransactionId:
         """Broadcast an already-signed raw transaction (``tx.broadcast``).

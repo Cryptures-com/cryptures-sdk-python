@@ -1,4 +1,4 @@
-"""Secrets (URL mnemonics, the API key) never end up in exceptions; server strings are made log-safe."""
+"""Secrets (URL values, the API key) never end up in exceptions; server strings are made log-safe."""
 
 from __future__ import annotations
 
@@ -22,16 +22,17 @@ from cryptures._http import MAX_ERROR_BODY_BYTES, ResponseParser, build_path
 
 from .endpoint_cases import CASES, Case
 
-MNEMONIC = "abandon ability able about above absent absorb abstract absurd abuse access accident"
+URL_SECRET = "zq7-alpha zq7-bravo zq7-charlie/zq7-delta"
 API_KEY = "cr_live_5f2b9c1d7e8a4b6c9d0e1f2a3b4c5d6e"
+BALANCE_TEMPLATE = "/api/v1/blockchain/data/balance/{chain}/{address}"
 
 #: Every form in which the secrets could show up.
 SECRETS = [
     API_KEY,
-    MNEMONIC,
-    quote(MNEMONIC, safe=""),
-    quote_plus(MNEMONIC),
-    *MNEMONIC.split(),
+    URL_SECRET,
+    quote(URL_SECRET, safe=""),
+    quote_plus(URL_SECRET),
+    *URL_SECRET.split(),
 ]
 
 
@@ -95,14 +96,14 @@ def assert_no_secrets(err: BaseException) -> None:
 def test_connection_error_has_no_raw_request_or_api_key() -> None:
     client = _client(_leaky_transport_error(httpx.ConnectError))
     with pytest.raises(CrypturesConnectionError) as info:
-        client.blockchain.wallet.generate("ETH")
+        client.blockchain.data.get_balance("ETH", "0xabc")
     err = info.value
 
     assert_no_secrets(err)
     assert not hasattr(err, "request")
     assert err.method == "GET"
-    assert err.path_template == "/api/v1/blockchain/wallet/{chain}"
-    assert str(err).startswith("Connection error during GET /api/v1/blockchain/wallet/{chain}: ")
+    assert err.path_template == BALANCE_TEMPLATE
+    assert str(err).startswith(f"Connection error during GET {BALANCE_TEMPLATE}: ")
     assert "[REDACTED]" in str(err)
     # The httpx cause keeps its type and (scrubbed) message, but not the request.
     assert isinstance(err.__cause__, httpx.ConnectError)
@@ -111,37 +112,32 @@ def test_connection_error_has_no_raw_request_or_api_key() -> None:
     assert err.__context__ is None or err.__context__ is err.__cause__
 
 
-def test_wallet_generate_with_mnemonic_in_query_string_is_redacted() -> None:
-    # The Python ``wallet.generate`` does not take a mnemonic, but the API's
-    # ``wallet.generate`` accepts one as a query parameter; prove a query
-    # string never leaks either.
+def test_query_string_is_redacted() -> None:
     client = _client(_leaky_transport_error(httpx.ConnectError))
-    path = build_path("/api/v1/blockchain/wallet/{chain}", chain="ETH")
+    path = build_path(BALANCE_TEMPLATE, chain="ETH", address="0xabc")
     with pytest.raises(CrypturesConnectionError) as info:
         client._http.request_json(
-            "GET", path, parser=ResponseParser(dict), retry_safe=False, params={"mnemonic": MNEMONIC}
+            "GET", path, parser=ResponseParser(dict), retry_safe=False, params={"secret": URL_SECRET}
         )
     assert_no_secrets(info.value)
-    assert info.value.path_template == "/api/v1/blockchain/wallet/{chain}"
+    assert info.value.path_template == BALANCE_TEMPLATE
 
 
-def test_egld_mnemonic_in_path_is_redacted() -> None:
+def test_path_value_is_redacted() -> None:
     client = _client(_leaky_transport_error(httpx.ConnectError))
     with pytest.raises(CrypturesConnectionError) as info:
-        client.blockchain.wallet.derive_address("EGLD", MNEMONIC, 0)
+        client.blockchain.data.get_balance("ETH", URL_SECRET)
     assert_no_secrets(info.value)
-    assert info.value.path_template == "/api/v1/blockchain/wallet/{chain}/address/{xpub}/{index}"
+    assert info.value.path_template == BALANCE_TEMPLATE
 
 
 def test_timeout_after_retries_is_redacted() -> None:
     client = _client(_leaky_transport_error(httpx.ReadTimeout), max_retries=2)
     with pytest.raises(CrypturesTimeoutError) as info:
-        client.blockchain.wallet.derive_address("EGLD", MNEMONIC, 7)
+        client.blockchain.data.get_balance("ETH", URL_SECRET)
     assert_no_secrets(info.value)
     assert isinstance(info.value.__cause__, httpx.ReadTimeout)
-    assert str(info.value) == (
-        "Request timed out: GET /api/v1/blockchain/wallet/{chain}/address/{xpub}/{index}"
-    )
+    assert str(info.value) == f"Request timed out: GET {BALANCE_TEMPLATE}"
 
 
 def _template_regex(template: str) -> re.Pattern[str]:
@@ -171,14 +167,9 @@ def test_every_connection_error_names_only_the_path_template(case: Case) -> None
 RETRY_MATRIX: Dict[str, bool] = {
     # Never retried: repeating could duplicate a broadcast, a charge, a money
     # movement, or another irreversible side effect.
-    "tx.send": False,
     "tx.broadcast": False,
     "rpc.gateway": False,
-    "contract.token.deploy": False,
-    "contract.token.mint": False,
-    "contract.token.burn": False,
     "storage.ipfs.upload": False,
-    "wallet.generate": False,
     "card.create": False,
     "card.fund": False,
     "card.withdraw": False,
@@ -192,7 +183,6 @@ RETRY_MATRIX: Dict[str, bool] = {
     "compliance.aml.check": False,
     "compliance.wallet_screening.create": False,
     # Retried: reads, and idempotent writes.
-    "address.derive": True,
     "balance-history.get": True,
     "balance.batch": True,
     "balance.check": True,
@@ -244,7 +234,6 @@ RETRY_MATRIX: Dict[str, bool] = {
     "nft.collection.get": True,
     "nft.owner.get": True,
     "portfolio.get": True,
-    "privatekey.derive": True,
     "security.address-check": True,
     "sentiment.fear-greed": True,
     "token.transfers": True,
@@ -257,7 +246,7 @@ RETRY_MATRIX: Dict[str, bool] = {
 
 
 def test_retry_matrix_covers_every_operation() -> None:
-    assert len(RETRY_MATRIX) == 81
+    assert len(RETRY_MATRIX) == 74
     assert {case.operation_id for case in CASES} == set(RETRY_MATRIX)
 
 
